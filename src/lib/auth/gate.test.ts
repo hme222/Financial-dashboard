@@ -16,11 +16,15 @@ describe("login gate", () => {
     expect(gate("/login", true)).toEqual({ action: "redirect", to: "/" });
   });
 
-  it("treats only the named owner as the owner when OWNER_EMAIL is set", () => {
+  it("treats only the address in OWNER_EMAIL as the owner", () => {
     expect(isOwner("Me@Example.com", "me@example.com ")).toBe(true);
-    expect(isOwner("someone@else.com", "me@example.com")).toBe(false);
-    expect(isOwner("anyone@example.com", undefined)).toBe(true);
-    expect(isOwner(null, undefined)).toBe(false);
+    expect(isOwner("friend@else.com", "me@example.com")).toBe(false);
     expect(isOwner(undefined, "me@example.com")).toBe(false);
+  });
+
+  it("lets nobody in when OWNER_EMAIL is not set, because the auth project has other users", () => {
+    expect(isOwner("anyone@example.com", undefined)).toBe(false);
+    expect(isOwner("anyone@example.com", "  ")).toBe(false);
+    expect(isOwner(null, undefined)).toBe(false);
   });
 });

@@ -16,7 +16,9 @@ Single-owner bookkeeping dashboard, built module by module from Noble Desktop's 
 
 ## Auth model
 
-- One owner. No users table, no sign-up page. The account is created by hand in the Supabase dashboard.
+- One owner. No users table, no sign-up page.
+- **The Supabase project is shared** with career-hub's hosted hubs and Grove, so other people have accounts in it. Only the address in `OWNER_EMAIL` is the owner; with it unset, nobody can sign in. Never weaken this check.
+- Because the database is shared: this app touches only its own four tables, and never drops, truncates or alters anything else.
 - `src/proxy.ts` redirects every signed-out request to `/login`; the rule itself is the pure function in `src/lib/auth/gate.ts`.
 - Every page that shows data also calls `requireOwner()` from `src/lib/auth/supabase.ts`.
 - It fails closed: missing configuration or an unreachable auth server counts as signed out.

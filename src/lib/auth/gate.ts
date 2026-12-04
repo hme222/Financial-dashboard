@@ -13,9 +13,13 @@ export function gate(pathname: string, signedIn: boolean): GateDecision {
   return isPublic ? { action: "redirect", to: "/" } : { action: "allow" };
 }
 
-/** With OWNER_EMAIL set, only that address counts as the owner, whoever else has an account in the auth project. */
+/**
+ * Only the address in OWNER_EMAIL is the owner. The auth project is shared with
+ * other apps whose users can sign in to it, so "has an account" is not enough.
+ * With OWNER_EMAIL unset, nobody is the owner.
+ */
 export function isOwner(email: string | null | undefined, ownerEmail: string | undefined): boolean {
-  if (!email) return false;
-  if (!ownerEmail) return true;
-  return email.trim().toLowerCase() === ownerEmail.trim().toLowerCase();
+  const owner = ownerEmail?.trim().toLowerCase();
+  if (!email || !owner) return false;
+  return email.trim().toLowerCase() === owner;
 }

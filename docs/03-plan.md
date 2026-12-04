@@ -35,3 +35,12 @@ These are the places a scaffold often goes the other way, and so the first thing
 ## Not in this module
 
 Accounts and transactions screens, CSV import, reconciliation, any computed figure, any chart, any model call.
+
+## Change after the plan: a shared Supabase project (4 December)
+
+Hillary chose to use the Supabase project that already serves career-hub's hosted hubs and Grove, rather than a new one. Two things follow:
+
+- Other people have accounts in that auth project, so `OWNER_EMAIL` went from optional to required. A signed-in user who is not that address is treated as signed out.
+- The lab's "turn off sign-ups" step does not apply; the other apps need them.
+
+The four tables have no name in common with career-hub's hosted tables. Grove's table names were not checked.
