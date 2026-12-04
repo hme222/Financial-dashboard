@@ -43,4 +43,6 @@ Hillary chose to use the Supabase project that already serves career-hub's hoste
 - Other people have accounts in that auth project, so `OWNER_EMAIL` went from optional to required. A signed-in user who is not that address is treated as signed out.
 - The lab's "turn off sign-ups" step does not apply; the other apps need them.
 
-The four tables have no name in common with career-hub's hosted tables. Grove's table names were not checked.
+- The four tables moved out of `public` into their own schema, `findash`.
+- The app no longer uses the main database password. It connects as `findash_app`, which can read and write rows in `findash` and nothing else. Tests run the whole data-access layer as that user and confirm it cannot read, write or drop another app's table.
+- No free Supabase project slot was available, which is why the lab shares a project at all.

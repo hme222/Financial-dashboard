@@ -18,7 +18,7 @@ Single-owner bookkeeping dashboard, built module by module from Noble Desktop's 
 
 - One owner. No users table, no sign-up page.
 - **The Supabase project is shared** with career-hub's hosted hubs and Grove, so other people have accounts in it. Only the address in `OWNER_EMAIL` is the owner; with it unset, nobody can sign in. Never weaken this check.
-- Because the database is shared: this app touches only its own four tables, and never drops, truncates or alters anything else.
+- Because the database is shared: the four tables live in the `findash` schema, and the app connects as `findash_app`, a database user that can read and write rows in that schema and nothing else. Never connect this app as `postgres`, and never grant `findash_app` anything outside `findash`.
 - `src/proxy.ts` redirects every signed-out request to `/login`; the rule itself is the pure function in `src/lib/auth/gate.ts`.
 - Every page that shows data also calls `requireOwner()` from `src/lib/auth/supabase.ts`.
 - It fails closed: missing configuration or an unreachable auth server counts as signed out.
@@ -27,7 +27,7 @@ Single-owner bookkeeping dashboard, built module by module from Noble Desktop's 
 
 Store facts, derive everything else. **Never add a total, balance, growth, margin or count column.**
 
-| Table | Columns |
+| Table (in `findash`) | Columns |
 |---|---|
 | `accounts` | `id`, `name`, `type` (asset, liability, income, expense, equity), `code` (unique), `created_at` |
 | `transactions` | `id`, `date`, `description`, `amount` (numeric, always positive), `account_id` (nullable = uncategorized), `type` (income, expense), `reconciled` (default false), `statement_id` (nullable), `created_at` |
@@ -36,11 +36,12 @@ Store facts, derive everything else. **Never add a total, balance, growth, margi
 
 - An account's `type` is logic: it decides which side of a total a row lands on.
 - `reconciled` is stored because it records a human decision. Report prose is stored because it costs money to regenerate; the numbers it describes are recomputed.
-- Schema changes are new files in `supabase/migrations/`, never edits to an applied one.
+- Schema changes are new files in `supabase/migrations/`, never edits to an applied one. A new table needs its own grant and policy for `findash_app`; Hillary applies migrations in the SQL Editor (the app's user cannot).
 
 ## Conventions
 
 - All SQL lives in `src/lib/db/`, one file per entity, through `db()` in `connection.ts`. Pages and components never query the database.
+- Every query names the schema: `findash.accounts`, never bare `accounts`.
 - Parameterized queries only. Count and sum in SQL, not by fetching rows.
 - Money is a decimal string from the database (`"1250.00"`). Do not do arithmetic on it with floats.
 - Unfinished work (uncategorized, unreconciled) is shown wherever a total is shown.

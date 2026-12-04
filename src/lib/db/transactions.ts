@@ -30,7 +30,7 @@ function check(t: NewTransaction): void {
 export async function createTransaction(t: NewTransaction): Promise<Transaction> {
   check(t);
   const r = await db().query<Transaction>(
-    `insert into transactions (date, description, amount, type, account_id, statement_id) values ($1, $2, $3, $4, $5, $6) returning ${COLUMNS}`,
+    `insert into findash.transactions (date, description, amount, type, account_id, statement_id) values ($1, $2, $3, $4, $5, $6) returning ${COLUMNS}`,
     [t.date, t.description.trim(), t.amount, t.type, t.account_id ?? null, t.statement_id ?? null],
   );
   return r.rows[0];
@@ -38,14 +38,14 @@ export async function createTransaction(t: NewTransaction): Promise<Transaction>
 
 export async function listTransactions(opts: { limit?: number } = {}): Promise<Transaction[]> {
   const limit = Math.min(Math.max(Math.trunc(opts.limit ?? 100), 1), 500);
-  return (await db().query<Transaction>(`select ${COLUMNS} from transactions order by date desc, id desc limit $1`, [limit])).rows;
+  return (await db().query<Transaction>(`select ${COLUMNS} from findash.transactions order by date desc, id desc limit $1`, [limit])).rows;
 }
 
 export async function countTransactions(): Promise<number> {
-  return (await db().query<{ n: number }>("select count(*)::int as n from transactions")).rows[0].n;
+  return (await db().query<{ n: number }>("select count(*)::int as n from findash.transactions")).rows[0].n;
 }
 
 /** Unfinished work is shown, never hidden: rows with no account yet. */
 export async function countUncategorized(): Promise<number> {
-  return (await db().query<{ n: number }>("select count(*)::int as n from transactions where account_id is null")).rows[0].n;
+  return (await db().query<{ n: number }>("select count(*)::int as n from findash.transactions where account_id is null")).rows[0].n;
 }

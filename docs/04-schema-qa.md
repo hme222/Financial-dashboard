@@ -19,11 +19,14 @@ Each line is a test in `src/lib/db/schema.test.ts` or `data-access.test.ts`, run
 | Period | Must be a real month, YYYY-MM |
 | Delete guard | An account with transactions cannot be deleted |
 | Empty state | A fresh database has zero rows |
-| Row-level security | On for all four tables |
+| Row-level security | On for all four tables, one policy each, naming only `findash_app` |
+| Isolation | As `findash_app`: cannot read, write or drop a table outside `findash`; cannot create, alter or drop tables inside it |
+| Check script | `99_check_app_user.sql` returns no rows, and does return a row when a leak is introduced |
 
 ## Still to check by hand (Hillary)
 
-- [ ] Apply the migration in Supabase and confirm the four tables appear in the Table Editor with the columns above.
+- [ ] Run `00_create_app_user.sql`, then the migration, and confirm the four tables appear in the Table Editor under the `findash` schema.
+- [ ] Run `99_check_app_user.sql` and confirm it returns no rows.
 - [ ] Signed out, open `http://localhost:3000/` and confirm you land on `/login`.
 - [ ] Sign in and confirm the home page shows 0 / 0 / 0.
 - [ ] Insert one account and one transaction in the Table Editor, reload, confirm 1 / 1 / 0.

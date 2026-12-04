@@ -1,15 +1,34 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Db } from "./connection";
 import { countAccounts, createAccount, deleteAccount, getAccount, listAccounts } from "./accounts";
 import { createReport, latestReport } from "./reports";
 import { createStatement, listStatements } from "./statements";
 import { freshTestDb } from "./test-db";
 import { countTransactions, countUncategorized, createTransaction, listTransactions } from "./transactions";
 
+let db: Db;
 let close: () => Promise<void>;
-beforeAll(async () => ({ close } = await freshTestDb()));
+beforeAll(async () => ({ db, close } = await freshTestDb({ asAppUser: true })));
 afterAll(() => close());
 
-describe("data-access layer against a real Postgres", () => {
+describe("data-access layer against a real Postgres, signed in as the restricted app user", () => {
+  it("is running as findash_app", async () => {
+    expect((await db.query<{ u: string }>("select current_user as u")).rows[0].u).toBe("findash_app");
+  });
+
+  it("cannot read or write another app's table in the same database", async () => {
+    await expect(db.query("select * from public.other_apps_data")).rejects.toThrow(/permission denied/);
+    await expect(db.query("insert into public.other_apps_data values (2, 'x')")).rejects.toThrow(/permission denied/);
+    await expect(db.query("delete from public.other_apps_data")).rejects.toThrow(/permission denied/);
+  });
+
+  it("cannot change the shape of the database, in its own schema or outside it", async () => {
+    await expect(db.query("create table findash.extra (id int)")).rejects.toThrow(/permission denied/);
+    await expect(db.query("drop table findash.accounts")).rejects.toThrow(/must be owner/);
+    await expect(db.query("alter table findash.accounts add column balance numeric")).rejects.toThrow(/must be owner/);
+    await expect(db.query("drop table public.other_apps_data")).rejects.toThrow(/must be owner|permission denied/);
+  });
+
   it("starts empty: no seed rows", async () => {
     expect(await countAccounts()).toBe(0);
     expect(await countTransactions()).toBe(0);
