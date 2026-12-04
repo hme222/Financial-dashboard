@@ -25,8 +25,10 @@ Each line is a test in `src/lib/db/schema.test.ts` or `data-access.test.ts`, run
 
 ## Still to check by hand (Hillary)
 
-- [ ] Run `00_create_app_user.sql`, then the migration, and confirm the four tables appear in the Table Editor under the `findash` schema.
-- [ ] Run `99_check_app_user.sql` and confirm it returns no rows.
+- [x] Migration applied to the shared project on 4 December 2026, by Claude in the SQL Editor, in five parts. Verified by query: four tables, four policies, row-level security on all four, eight indexes.
+- [x] Reachability check run the same day: `findash_app` can reach no table outside `findash`.
+- [ ] Run `01_set_app_user_password.sql` with your own password.
+- [ ] Look at the four tables yourself in the Table Editor under the `findash` schema.
 - [ ] Signed out, open `http://localhost:3000/` and confirm you land on `/login`.
 - [ ] Sign in and confirm the home page shows 0 / 0 / 0.
 - [ ] Insert one account and one transaction in the Table Editor, reload, confirm 1 / 1 / 0.

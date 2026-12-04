@@ -8,13 +8,16 @@ The planning record is in `docs/`: research, decisions, plan, schema QA.
 
 The database is the Supabase project that career-hub's hosted hubs and Grove also use. This app is fenced off inside it: its own schema (`findash`) and its own database user (`findash_app`) that can reach nothing else.
 
+Already done on 4 December 2026 (by Claude, in the Supabase SQL Editor): the `findash_app` user was created with no password and no login, the migration was applied, and the check found nothing the user can reach outside `findash`.
+
+Left for you:
+
 1. `npm install`, then `npm test` (28 tests, no database needed).
-2. In the Supabase SQL Editor, run `supabase/setup/00_create_app_user.sql` after replacing the password placeholder with one from your password manager.
-3. Read `supabase/migrations/0001_init.sql`, then run it. In the Table Editor, switch the schema to `findash` and check the four tables.
-4. Run `supabase/setup/99_check_app_user.sql`. It must return no rows.
-5. Create `.env.local` from `.env.example`. `DATABASE_URL` uses `findash_app.<project-ref>` as the user, not `postgres`.
-6. `npm run dev`, open http://localhost:3000. Signed out you should land on `/login`; signed in as the `OWNER_EMAIL` address you should see 0 / 0 / 0.
-7. Work through the hand checks in `docs/04-schema-qa.md`.
+2. In the Supabase SQL Editor, run `supabase/setup/01_set_app_user_password.sql` after replacing the placeholder with a password from your password manager.
+3. In the Table Editor, switch the schema to `findash` and look at the four tables.
+4. Create `.env.local` from `.env.example`. `DATABASE_URL` uses `findash_app.<project-ref>` as the user, not `postgres`.
+5. `npm run dev`, open http://localhost:3000. Signed out you should land on `/login`; signed in as the `OWNER_EMAIL` address you should see 0 / 0 / 0.
+6. Work through the hand checks in `docs/04-schema-qa.md`.
 
 Do not turn off sign-ups in this Supabase project; the other apps need them.
 

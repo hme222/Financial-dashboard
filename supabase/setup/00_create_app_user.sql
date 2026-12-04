@@ -1,3 +1,6 @@
+-- For a NEW database only. In the shared project this is already done: the user
+-- exists, and you only need 01_set_app_user_password.sql.
+--
 -- Run once in the Supabase SQL Editor, BEFORE the first migration.
 --
 -- Creates the database user this app connects as. It starts with no access to
