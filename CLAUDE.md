@@ -1,0 +1,55 @@
+@AGENTS.md
+
+# Financial dashboard
+
+Single-owner bookkeeping dashboard, built module by module from Noble Desktop's Financial Dashboard course. Module 1 (plan and scaffold) is done; nothing computes a figure yet.
+
+## The rule that must not break
+
+**Code computes every figure. A model only explains figures the code produced.** No model call may add, total, compare or estimate numbers. If the data is missing, the app says it is missing.
+
+## Stack and commands
+
+- Next.js 16 (App Router, TypeScript, Tailwind 4), Supabase Auth, Postgres through `pg`. Tests: Vitest with PGlite (in-memory Postgres).
+- `npm run dev`, `npm run build`, `npm test`, `npm run lint`, `npm run typecheck`. Run test, lint and typecheck before calling a change done.
+- Next.js 16 differs from older versions (the request gate is `src/proxy.ts`, not `middleware.ts`; cache components are on, so request-time reads sit inside `<Suspense>`). Read `node_modules/next/dist/docs/` before using an API from memory.
+
+## Auth model
+
+- One owner. No users table, no sign-up page. The account is created by hand in the Supabase dashboard.
+- `src/proxy.ts` redirects every signed-out request to `/login`; the rule itself is the pure function in `src/lib/auth/gate.ts`.
+- Every page that shows data also calls `requireOwner()` from `src/lib/auth/supabase.ts`.
+- It fails closed: missing configuration or an unreachable auth server counts as signed out.
+
+## Data model
+
+Store facts, derive everything else. **Never add a total, balance, growth, margin or count column.**
+
+| Table | Columns |
+|---|---|
+| `accounts` | `id`, `name`, `type` (asset, liability, income, expense, equity), `code` (unique), `created_at` |
+| `transactions` | `id`, `date`, `description`, `amount` (numeric, always positive), `account_id` (nullable = uncategorized), `type` (income, expense), `reconciled` (default false), `statement_id` (nullable), `created_at` |
+| `statements` | `id`, `name`, `period` (YYYY-MM), `source`, `uploaded_at` |
+| `reports` | `id`, `period` (YYYY-MM), `commentary`, `summary`, `created_at` |
+
+- An account's `type` is logic: it decides which side of a total a row lands on.
+- `reconciled` is stored because it records a human decision. Report prose is stored because it costs money to regenerate; the numbers it describes are recomputed.
+- Schema changes are new files in `supabase/migrations/`, never edits to an applied one.
+
+## Conventions
+
+- All SQL lives in `src/lib/db/`, one file per entity, through `db()` in `connection.ts`. Pages and components never query the database.
+- Parameterized queries only. Count and sum in SQL, not by fetching rows.
+- Money is a decimal string from the database (`"1250.00"`). Do not do arithmetic on it with floats.
+- Unfinished work (uncategorized, unreconciled) is shown wherever a total is shown.
+- Colour shows state and is always paired with words; see `docs/02-decisions.md`.
+- Write the QA cases, with expected values checked by hand, before building a feature.
+
+## Secrets
+
+- `.env.local` holds `DATABASE_URL` (secret) and the two public Supabase values. It is never committed; `.env.example` lists the names.
+- Never give a secret the `NEXT_PUBLIC_` prefix. Never print or commit a value.
+
+## Ask first
+
+Deploying, applying a migration to the hosted database, or deleting data.
