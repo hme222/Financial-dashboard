@@ -2,12 +2,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireOwner } from "@/lib/auth/supabase";
 import { DatabaseNotConfigured } from "@/lib/db/connection";
-import { getPeriodFigures, SPIKE_BASELINE_MONTHS, type PeriodFigures } from "@/lib/dashboard";
+import { getPeriodFigures, getTrend, SPIKE_BASELINE_MONTHS, type PeriodFigures } from "@/lib/dashboard";
 import { PERIOD } from "@/lib/db/statements";
 import { periodsWithData } from "@/lib/db/transactions";
 import { formatCents, formatRatio } from "@/lib/money";
 import { describeAnomaly } from "@/lib/anomaly-text";
-import { MARGIN_FLOOR, SPEND_SPIKE_MULTIPLE } from "@/lib/stats";
+import { MARGIN_FLOOR, SPEND_SPIKE_MULTIPLE, type TrendPoint } from "@/lib/stats";
+import { TrendChart } from "./_ui/trend-chart";
 import { button, field, Loading, one, Shell, Unfinished, type Search } from "./_ui/shell";
 
 /**
@@ -16,12 +17,13 @@ import { button, field, Loading, one, Shell, Unfinished, type Search } from "./_
  * file formats and lays out; it computes nothing.
  */
 
-async function load(requested: string | undefined): Promise<{ figures: PeriodFigures; periods: string[] } | { problem: string } | { empty: true }> {
+async function load(requested: string | undefined): Promise<{ figures: PeriodFigures; trend: TrendPoint[]; periods: string[] } | { problem: string } | { empty: true }> {
   try {
     const periods = await periodsWithData();
     if (periods.length === 0) return { empty: true };
     const period = requested && PERIOD.test(requested) ? requested : periods[0];
-    return { figures: await getPeriodFigures(period), periods };
+    const [figures, trend] = await Promise.all([getPeriodFigures(period), getTrend(period)]);
+    return { figures, trend, periods };
   } catch (e) {
     if (e instanceof DatabaseNotConfigured) return { problem: e.message };
     console.error("overview failed", e);
@@ -49,7 +51,7 @@ async function Overview({ searchParams }: { searchParams: Search }) {
         Signed in as {email}. There are no transactions yet, so there is nothing to total. <Link href="/accounts" className="underline">Add your accounts</Link>, then <Link href="/statements" className="underline">import a statement</Link>.
       </p>
     );
-  const { figures: f, periods } = result;
+  const { figures: f, trend, periods } = result;
   const selectable = periods.includes(f.period) ? periods : [f.period, ...periods];
   return (
     <>
@@ -109,6 +111,11 @@ async function Overview({ searchParams }: { searchParams: Search }) {
                 })}
               </ul>
             )}
+          </section>
+          <section aria-labelledby="trend-heading" className="mt-8">
+            <h2 id="trend-heading" className="text-lg font-semibold">Last {trend.length} months</h2>
+            <TrendChart points={trend} />
+            <p className="mt-2 text-sm"><Link href={`/report?period=${f.period}`} className="underline">Full report, month table and commentary</Link></p>
           </section>
           <section aria-labelledby="categories-heading" className="mt-8">
             <h2 id="categories-heading" className="text-lg font-semibold">By category</h2>
