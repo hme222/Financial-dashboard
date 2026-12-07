@@ -128,3 +128,21 @@ describe("prior period", () => {
     expect(priorPeriod("2026-02", 3)).toBe("2025-11");
   });
 });
+
+import { trendPoints } from "./stats";
+
+describe("trendPoints", () => {
+  // 2026-09: income 1,000.00, expense 400.25 -> net 599.75. 2026-10: no rows. 2026-11: income 100.10 + 200.20 = 300.30, expense 50.05 -> net 250.25.
+  const pts = trendPoints([
+    { period: "2026-09", rows: [{ amount: "1000.00", type: "income", account_id: null }, { amount: "400.25", type: "expense", account_id: null }] },
+    { period: "2026-10", rows: [] },
+    { period: "2026-11", rows: [{ amount: "100.10", type: "income", account_id: 1 }, { amount: "200.20", type: "income", account_id: 1 }, { amount: "50.05", type: "expense", account_id: 2 }] },
+  ]);
+  it("totals each month in whole cents, in the order given", () => {
+    expect(pts[0]).toEqual({ period: "2026-09", hasData: true, incomeCents: 100000, expenseCents: 40025, netCents: 59975 });
+    expect(pts[2]).toEqual({ period: "2026-11", hasData: true, incomeCents: 30030, expenseCents: 5005, netCents: 25025 });
+  });
+  it("marks a month with no rows as missing (null), never as zero", () => {
+    expect(pts[1]).toEqual({ period: "2026-10", hasData: false, incomeCents: null, expenseCents: null, netCents: null });
+  });
+});

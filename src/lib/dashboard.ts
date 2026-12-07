@@ -1,6 +1,6 @@
 import { listAccounts } from "./db/accounts";
 import { countUncategorized, countUnreconciled, rowsForPeriod } from "./db/transactions";
-import { detectAnomalies, growth, margin, priorPeriod, totals, totalsByCategory, type Anomaly, type CategoryTotal, type Totals } from "./stats";
+import { detectAnomalies, growth, margin, priorPeriod, totals, totalsByCategory, trendPoints, type Anomaly, type CategoryTotal, type TrendPoint, type Totals } from "./stats";
 
 /**
  * Period wrappers: fetch rows, hand them to the pure functions in stats.ts,
@@ -59,4 +59,13 @@ export async function getPeriodFigures(period: string): Promise<PeriodFigures> {
     uncategorized,
     unreconciled,
   };
+}
+
+/** How many months the trend chart and table cover, ending with the selected month. */
+export const TREND_MONTHS = 6;
+
+/** The selected month and the earlier ones, oldest first. A month with no rows comes back as missing, not zero. */
+export async function getTrend(period: string): Promise<TrendPoint[]> {
+  const periods = Array.from({ length: TREND_MONTHS }, (_, i) => priorPeriod(period, TREND_MONTHS - 1 - i));
+  return trendPoints(await Promise.all(periods.map(async (p) => ({ period: p, rows: await rowsForPeriod(p) }))));
 }

@@ -51,6 +51,15 @@ describe("checkCommentary", () => {
     // 4,250.50 - 1,308.74 - 100 = 2,841.76: the page never showed this number.
     expect(checkCommentary("After a $100 reserve you would have $2,841.76.", figures).unsupported).toEqual(["100", "2841.76"]);
   });
+  it("does not let a dollar figure borrow a count: a bare 2 in the facts is not $2", () => {
+    // Facts say "2 uncategorized" and "(N transactions)", but never $2.00.
+    expect(checkCommentary("Spending was $2.", figures)).toEqual({ ok: false, unsupported: ["2"] });
+    expect(checkCommentary("There are 2 uncategorized rows.", figures).ok).toBe(true);
+  });
+  it("does not let a count or a dollar figure pass as a percentage", () => {
+    expect(checkCommentary("The margin was 12%.", figures)).toEqual({ ok: false, unsupported: ["12"] });
+    expect(checkCommentary("Margin was 69.2%.", figures).ok).toBe(true);
+  });
   it("accepts text with no numbers", () => {
     expect(checkCommentary("Spending stayed steady this month.", figures).ok).toBe(true);
   });

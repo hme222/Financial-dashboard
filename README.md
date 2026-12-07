@@ -1,6 +1,6 @@
 # Financial dashboard
 
-Course project for Noble Desktop's Financial Dashboard course. State: the app runs behind sign-in; accounts, CSV import, categorize, reconcile and the overview work against fake auth and in-memory Postgres (not yet against the hosted database); commentary grounding is built without a model client. Charts, the report page and the copilot are not built. See `docs/06-pre-launch.md` for what is and is not verified.
+Course project for Noble Desktop's Financial Dashboard course. State: the app runs behind sign-in; accounts, CSV import, categorize, reconcile and the overview work against fake auth and in-memory Postgres (not yet against the hosted database); the Report page (chart, table, checked Claude commentary, Markdown export) and Ask your data are built and tested with a fake model, but have never been run with a real API key or against the hosted database. See `docs/06-pre-launch.md` for what is and is not verified.
 
 The planning record is in `docs/`: research, decisions, plan, schema QA.
 

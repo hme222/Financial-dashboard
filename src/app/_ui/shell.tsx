@@ -4,6 +4,8 @@ import { signOut } from "../login/actions";
 
 const NAV = [
   ["/", "Overview"],
+  ["/report", "Report"],
+  ["/ask", "Ask your data"],
   ["/statements", "Statements"],
   ["/transactions", "Transactions"],
   ["/accounts", "Accounts"],

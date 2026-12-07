@@ -38,12 +38,21 @@ export function buildCommentaryPrompt(f: PeriodFigures): string {
   ].join("\n");
 }
 
-const NUMBER = /\d[\d,]*(?:\.\d+)?/g;
-const clean = (token: string) => token.replace(/,/g, "");
+/**
+ * A figure is a dollar amount ($1,308.74), a percentage (69.2%) or a plain number (a count, a date part).
+ * Each kind is checked against the same kind in the facts, so a "$2" cannot pass because "2 uncategorized" is listed.
+ */
+const FIGURE = /(\$)?(\d[\d,]*(?:\.\d+)?)(%)?/g;
+type Figure = { kind: "money" | "percent" | "plain"; value: string };
 
-/** Every number in the text must appear in the facts. Anything else is returned as unsupported. */
+function figures(text: string): Figure[] {
+  return [...text.matchAll(FIGURE)].map((m) => ({ kind: m[1] ? "money" : m[3] ? "percent" : "plain", value: m[2].replace(/,/g, "") }));
+}
+const tag = (f: Figure) => `${f.kind}:${f.value}`;
+
+/** Every number in the text must appear, as the same kind of figure, in the facts. Anything else is returned as unsupported. */
 export function checkCommentary(text: string, f: PeriodFigures): { ok: boolean; unsupported: string[] } {
-  const allowed = new Set(commentaryFacts(f).flatMap((line) => (line.match(NUMBER) ?? []).map(clean)));
-  const unsupported = (text.match(NUMBER) ?? []).map(clean).filter((n) => !allowed.has(n));
+  const allowed = new Set(commentaryFacts(f).flatMap((line) => figures(line).map(tag)));
+  const unsupported = figures(text).filter((x) => !allowed.has(tag(x))).map((x) => x.value);
   return { ok: unsupported.length === 0, unsupported };
 }

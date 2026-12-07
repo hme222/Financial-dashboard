@@ -2,7 +2,7 @@
 
 # Financial dashboard
 
-Single-owner bookkeeping dashboard, built module by module from Noble Desktop's Financial Dashboard course. Built so far: auth gate, schema, accounts, CSV import, categorize, reconcile, the overview (all figures from `src/lib/stats.ts`), and the commentary grounding layer (`src/lib/commentary.ts`, no model client yet). Not built: charts and report page, the model call for commentary, the copilot. See `docs/06-pre-launch.md`.
+Single-owner bookkeeping dashboard, built module by module from Noble Desktop's Financial Dashboard course. Built so far: auth gate, schema, accounts, CSV import, categorize, reconcile, the overview (all figures from `src/lib/stats.ts`), the commentary grounding layer (`src/lib/commentary.ts`; typed number check: dollar, percent and plain numbers are matched separately), the Report page (`/report`: six-month chart and table, stored commentary, Markdown download at `/report/export`), the Claude call (`src/lib/ai.ts`, plain `fetch`, key server-side), and Ask your data (`/ask`: Claude picks a chart spec from fixed lists without seeing the rows, `src/lib/ask-data.ts` counts). Not built: anything run against the hosted database or a real API key. See `docs/06-pre-launch.md`.
 
 ## The rule that must not break
 

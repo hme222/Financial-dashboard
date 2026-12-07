@@ -93,3 +93,14 @@ export function priorPeriod(period: string, back = 1): string {
   const index = y * 12 + (m - 1) - back;
   return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
 }
+
+export type TrendPoint = { period: string; hasData: boolean; incomeCents: number | null; expenseCents: number | null; netCents: number | null };
+
+/** One point per month, in the order given. A month with no rows is missing data: its figures are null, not zero. */
+export function trendPoints(periods: { period: string; rows: StatRow[] }[]): TrendPoint[] {
+  return periods.map(({ period, rows }) => {
+    if (rows.length === 0) return { period, hasData: false, incomeCents: null, expenseCents: null, netCents: null };
+    const t = totals(rows);
+    return { period, hasData: true, incomeCents: t.incomeCents, expenseCents: t.expenseCents, netCents: t.netCents };
+  });
+}

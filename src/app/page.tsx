@@ -6,7 +6,8 @@ import { getPeriodFigures, SPIKE_BASELINE_MONTHS, type PeriodFigures } from "@/l
 import { PERIOD } from "@/lib/db/statements";
 import { periodsWithData } from "@/lib/db/transactions";
 import { formatCents, formatRatio } from "@/lib/money";
-import { MARGIN_FLOOR, SPEND_SPIKE_MULTIPLE, type Anomaly } from "@/lib/stats";
+import { describeAnomaly } from "@/lib/anomaly-text";
+import { MARGIN_FLOOR, SPEND_SPIKE_MULTIPLE } from "@/lib/stats";
 import { button, field, Loading, one, Shell, Unfinished, type Search } from "./_ui/shell";
 
 /**
@@ -30,12 +31,6 @@ async function load(requested: string | undefined): Promise<{ figures: PeriodFig
 
 function Change({ value, prior }: { value: number | null; prior: string }) {
   return <p className="text-xs text-zinc-600">{value === null ? `No ${prior} figure to compare with` : `${formatRatio(value)} vs ${prior}`}</p>;
-}
-
-function describe(a: Anomaly): { title: string; detail: string } {
-  if (a.kind === "spend_spike")
-    return { title: "Spending spike", detail: `Spending of ${formatCents(a.currentCents)} is more than ${SPEND_SPIKE_MULTIPLE} times the ${formatCents(a.averageCents)} average of the earlier months with data.` };
-  return { title: "Margin below the floor", detail: `Margin is ${formatRatio(a.margin)}, under the ${formatRatio(MARGIN_FLOOR)} floor.` };
 }
 
 async function Overview({ searchParams }: { searchParams: Search }) {
@@ -105,7 +100,7 @@ async function Overview({ searchParams }: { searchParams: Search }) {
             ) : (
               <ul className="mt-2 space-y-2">
                 {f.anomalies.map((a) => {
-                  const d = describe(a);
+                  const d = describeAnomaly(a);
                   return (
                     <li key={a.kind} className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
                       <strong>{d.title}.</strong> {d.detail}

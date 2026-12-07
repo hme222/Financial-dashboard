@@ -5,7 +5,11 @@ import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/auth/supabase";
 import { MAX_CSV_BYTES, parseStatementCsv } from "@/lib/csv";
 import { createAccount, deleteAccount, isAccountType } from "@/lib/db/accounts";
+import { callClaude } from "@/lib/ai";
+import { getPeriodFigures } from "@/lib/dashboard";
+import { createReport } from "@/lib/db/reports";
 import { importStatement, PERIOD } from "@/lib/db/statements";
+import { generateCommentary } from "@/lib/report";
 import { categorize, setReconciled } from "@/lib/db/transactions";
 
 /**
@@ -129,4 +133,28 @@ async function reconcileRows(formData: FormData, reconciled: boolean): Promise<v
   }
   revalidatePath("/", "layout");
   back(to, "ok", reconciled ? `Marked ${updated} as reconciled.` : `Marked ${updated} as not reconciled.`);
+}
+
+/** Writes commentary for one month. The model only explains; its text is kept only if every number in it came from the figures. */
+export async function generateCommentaryAction(formData: FormData): Promise<void> {
+  await requireOwner();
+  const period = String(formData.get("period") ?? "");
+  if (!PERIOD.test(period)) back("/report", "error", "Choose a month first.");
+  const path = `/report?period=${period}`;
+  let result;
+  try {
+    result = await generateCommentary(await getPeriodFigures(period), (prompt) => callClaude(prompt, { apiKey: process.env.ANTHROPIC_API_KEY }));
+  } catch (e) {
+    back(path, "error", reason(e));
+  }
+  if (result.status === "no-data") back(path, "error", `No transactions are dated in ${period}, so there is nothing to explain.`);
+  if (result.status === "unavailable") back(path, "error", `${result.message} The figures are unchanged.`);
+  if (result.status === "withheld") back(path, "error", `Claude's text was not saved: it used ${result.unsupported.length === 1 ? "a number" : "numbers"} the figures do not contain (${result.unsupported.join(", ")}). Try again.`);
+  try {
+    await createReport({ period, commentary: result.text });
+  } catch (e) {
+    back(path, "error", reason(e));
+  }
+  revalidatePath("/report");
+  back(path, "ok", "Commentary saved. Every number in it was checked against the figures.");
 }
