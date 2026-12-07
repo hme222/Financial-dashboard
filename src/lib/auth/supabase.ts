@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { isOwner } from "./gate";
 
 /** The two values Supabase Auth needs. Both are public by design; the database password is not one of them. */
@@ -30,6 +31,8 @@ export async function authClient() {
 
 /** The signed-in owner's email, or null. Asks the auth server; a cookie alone is not trusted. */
 export async function ownerEmail(): Promise<string | null> {
+  // The session depends on the request and the clock, so this is never prerendered.
+  await connection();
   const client = await authClient();
   if (!client) return null;
   const { data } = await client.auth.getUser();

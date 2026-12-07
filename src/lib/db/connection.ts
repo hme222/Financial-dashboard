@@ -27,15 +27,24 @@ function sslFor(url: string): { ca?: string } | undefined {
   return caPath ? { ca: readFileSync(caPath, "utf8") } : {};
 }
 
-let pool: Pool | null = null;
+/** At most this many connections at once. Five by default; set DATABASE_POOL_MAX lower if the host caps connections. */
+function poolSize(): number {
+  const n = Number(process.env.DATABASE_POOL_MAX);
+  return Number.isInteger(n) && n >= 1 && n <= 20 ? n : 5;
+}
+
+// One pool for the whole server process. It is kept on globalThis because the
+// bundler can load this module more than once (one copy per route), and a pool
+// per copy would multiply the connections held open.
+const globalForDb = globalThis as typeof globalThis & { __findashPool?: Pool };
 let override: Db | null = null;
 
 export function db(): Db {
   if (override) return override;
   const url = process.env.DATABASE_URL;
   if (!url) throw new DatabaseNotConfigured();
-  pool ??= new Pool({ connectionString: url, max: 5, ssl: sslFor(url) });
-  const p = pool;
+  globalForDb.__findashPool ??= new Pool({ connectionString: url, max: poolSize(), ssl: sslFor(url) });
+  const p = globalForDb.__findashPool;
   return { query: async (text, params) => ({ rows: (await p.query(text, params)).rows }) };
 }
 
